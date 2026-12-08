@@ -148,6 +148,9 @@ describe("RovoService.searchIssuesByText (the search-issues-by-text action)", ()
     });
     expect(await searchIssuesByTextAction({ query: "502" })).toEqual({
       query: "502",
+      bestMatch: null,
+      confidence: null,
+      note: undefined,
       issues: [
         {
           issueKey: "KEY-1",
@@ -158,6 +161,7 @@ describe("RovoService.searchIssuesByText (the search-issues-by-text action)", ()
           textFound: true,
           foundInIssueText: false,
           similarityPercent: 50,
+          match: null,
           textOnDocument: "502 Bad Gateway",
         },
         expect.objectContaining({
@@ -203,15 +207,57 @@ describe("RovoService.searchIssuesByText (the search-issues-by-text action)", ()
   it("cuts a long query to 200 characters", async () => {
     mocks.searchByText.mockResolvedValue({ results: [] });
     await searchIssuesByTextAction({ query: "a".repeat(500) });
-    expect(mocks.searchByText).toHaveBeenCalledWith("a".repeat(200));
+    expect(mocks.searchByText).toHaveBeenCalledWith("a".repeat(200), true);
   });
 
   it("answers with an empty list when nothing is found", async () => {
     mocks.searchByText.mockResolvedValue({ results: [] });
     expect(await searchIssuesByTextAction({ query: "nothing" })).toEqual({
       query: "nothing",
+      bestMatch: null,
+      confidence: null,
+      note: undefined,
       issues: [],
     });
+  });
+
+  it("asks for the weak matches too and labels each one", async () => {
+    mocks.searchByText.mockResolvedValue({
+      results: [hit("KEY-1", { match: "strong" }), hit("KEY-2", { match: "possible" })],
+      confidence: "clear",
+    });
+    const answer = (await searchIssuesByTextAction({ query: "502" })) as {
+      bestMatch: string;
+      confidence: string;
+      note?: string;
+      issues: Record<string, unknown>[];
+    };
+    expect(mocks.searchByText).toHaveBeenCalledWith("502", true);
+    expect(answer.issues.map((i) => i.match)).toEqual(["strong", "possible"]);
+    expect(answer).toMatchObject({ bestMatch: "strong", confidence: "clear" });
+    expect(answer.note).toBeUndefined();
+  });
+
+  it("tells the agent that nothing fits well when even the best match is low", async () => {
+    mocks.searchByText.mockResolvedValue({
+      results: [hit("KEY-1", { match: "low", textMatch: false })],
+      confidence: "contested",
+    });
+    const answer = (await searchIssuesByTextAction({ query: "pizza recipe" })) as {
+      bestMatch: string;
+      note: string;
+    };
+    expect(answer.bestMatch).toBe("low");
+    expect(answer.note).toContain("nothing good was found");
+  });
+
+  it("tells the agent to present several documents when the top is a toss-up", async () => {
+    mocks.searchByText.mockResolvedValue({
+      results: [hit("KEY-1", { match: "possible" }), hit("KEY-2", { match: "possible" })],
+      confidence: "contested",
+    });
+    const answer = (await searchIssuesByTextAction({ query: "x" })) as { note: string };
+    expect(answer.note).toContain("close to each other");
   });
 
   it("reports a failure without leaking its reason", async () => {

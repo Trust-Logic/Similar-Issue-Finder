@@ -116,6 +116,46 @@ describe("SearchPage: search by words", () => {
     expect(screen.queryByText("text match")).not.toBeInTheDocument();
   });
 
+  it("labels how well each document fits the query", async () => {
+    const user = userEvent.setup();
+    response = () => ({
+      results: [
+        hit({ attachmentId: "a1", issueKey: "KEY-1", match: "strong" }),
+        hit({ attachmentId: "a2", issueKey: "KEY-2", match: "possible", textMatch: false }),
+        hit({ attachmentId: "a3", issueKey: "KEY-3", match: "low", textMatch: false }),
+      ],
+      confidence: "clear",
+    });
+    render(<SearchPage />);
+    await user.type(screen.getByPlaceholderText(/total amount due/), "dashboard{Enter}");
+    expect(await screen.findByText("strong match")).toBeInTheDocument();
+    expect(screen.getByText("possible match")).toBeInTheDocument();
+    expect(screen.getByText("weak match")).toBeInTheDocument();
+    expect(screen.queryByText("Several documents fit about equally")).not.toBeInTheDocument();
+  });
+
+  it("warns when the top documents are close to each other", async () => {
+    const user = userEvent.setup();
+    response = () => ({
+      results: [
+        hit({ attachmentId: "a1", issueKey: "KEY-1", match: "possible" }),
+        hit({ attachmentId: "a2", issueKey: "KEY-2", match: "possible" }),
+      ],
+      confidence: "contested",
+    });
+    render(<SearchPage />);
+    await user.type(screen.getByPlaceholderText(/total amount due/), "dashboard{Enter}");
+    expect(await screen.findByText("Several documents fit about equally")).toBeInTheDocument();
+  });
+
+  it("shows no label for a result without a match level", async () => {
+    const user = userEvent.setup();
+    render(<SearchPage />);
+    await user.type(screen.getByPlaceholderText(/total amount due/), "dashboard{Enter}");
+    await screen.findByText("KEY-1 · Dashboard fails to load");
+    expect(screen.queryByText(/strong match|possible match|weak match/)).not.toBeInTheDocument();
+  });
+
   it("shows an issue found by its summary or description, which has no screenshot", async () => {
     const user = userEvent.setup();
     response = () => ({

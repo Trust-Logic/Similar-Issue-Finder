@@ -31,6 +31,14 @@ For every issue returned, give:
 
 Put the strongest match first. Do not list more issues than were returned.
 
+For a text search every issue has a `match` (`strong`, `possible` or `low`) and the answer has
+`bestMatch`, `confidence` and sometimes a `note`:
+
+- Say how well each document fits, in words (strong / possible / weak). Never turn `match` into a percent.
+- If `note` is present, follow it: when it says nothing fits well, tell the user that no good match
+  was found and show the weak ones only as the closest guesses; when it says the top documents are
+  close, present several of them and do not pick one as the answer.
+
 ## Things to say
 
 - `notIndexedYet` above zero: some images of the issue are not indexed yet, so the answer may
