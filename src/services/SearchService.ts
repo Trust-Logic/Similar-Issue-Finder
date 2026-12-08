@@ -32,10 +32,20 @@ const MIN_SEMANTIC_WITHOUT_RERANK = 0.3;
 const MIN_IMAGE_SIMILARITY = 0.5;
 const MIN_QUERY_WORDS_FOR_IMAGE = 3;
 /**
- * Cross-encoder logit under which a text found only by meaning is dropped. Unrelated texts score
- * about -10 to -11.5, even a question put as a sentence scores above -6, so -8 is in the gap.
+ * Quality of a match: the raw logit of the cross-encoder (it is not a probability, so it is never
+ * shown as a percent). The two limits are measured on the test corpus (right answers scored from
+ * +8.9 down to -7.4, unrelated texts about -10 to -11.5): a limit only chooses a label, so a wrong
+ * limit changes a label and does not hide a document from an agent. They are not proven for other
+ * data and should be recalibrated on real documents.
  */
-const MIN_RERANK = -8;
+const STRONG_RERANK = 0;
+const WEAK_RERANK = -8;
+/**
+ * Confidence in the order: the share of the best document in a softmax over the logits of the
+ * candidates. It needs no limit on the logit: it says whether one document stands out from the
+ * others (a share at or above this value) or the top of the list is a toss-up.
+ */
+const CLEAR_SHARE = 0.9;
 /** The cross-encoder reads about 500 tokens: a longer text is read in windows of this size. */
 const RERANK_WINDOW_CHARS = 1800;
 const RERANK_MAX_WINDOWS = 4;
@@ -48,6 +58,17 @@ const RRF_K = 60;
  */
 const RRF_K_RERANK = 20;
 const SNIPPET_CHARS = 180;
+
+/** How well a document fits the query: `low` is only the closest thing the index has. */
+export type MatchLevel = "strong" | "possible" | "low";
+
+/** Whether the best document stands out from the others (see CLEAR_SHARE). */
+type Confidence = "clear" | "contested";
+
+const matchOf = (logit: number, textMatch: boolean): MatchLevel => {
+  if (logit >= STRONG_RERANK) return "strong";
+  return textMatch || logit >= WEAK_RERANK ? "possible" : "low";
+};
 
 interface SearchResult {
   attachmentId: string;
@@ -64,10 +85,16 @@ interface SearchResult {
   /** Part of the OCR text around the first matching word. */
   snippet: string;
   verdict?: Verdict;
+  /** Quality of the match by the cross-encoder; not set when it did not run (image, Jira only). */
+  match?: MatchLevel;
+  /** Share (0-1) of this document in a softmax over the logits of all candidates; 2 or more. */
+  share?: number;
 }
 
 export interface SearchResponse {
   results: SearchResult[];
+  /** Whether the best document stands out from the others; not set without 2 scored documents. */
+  confidence?: Confidence;
   /** Words recognised in an image used as the query. */
   recognizedWords?: number;
 }
@@ -78,6 +105,8 @@ interface Scored {
   similarity: number | null;
   textMatch: boolean;
   verdict?: Verdict;
+  match?: MatchLevel;
+  share?: number;
 }
 
 /** Scores texts for the query, as the cross-encoder does; a long text scores as its best window. */
@@ -95,6 +124,12 @@ function snippetOf(text: string, words: string[]): string {
   const from = Math.max(0, at - SNIPPET_CHARS / 3);
   const part = text.slice(from, from + SNIPPET_CHARS).trim();
   return `${from > 0 ? "…" : ""}${part}${from + SNIPPET_CHARS < text.length ? "…" : ""}`;
+}
+
+function confidenceOf(results: SearchResult[]): Confidence | undefined {
+  const shares = results.map((r) => r.share).filter((v): v is number => v !== undefined);
+  if (shares.length === 0) return undefined;
+  return Math.max(...shares) >= CLEAR_SHARE ? "clear" : "contested";
 }
 
 /** A failed Jira request must never break the image search: it means "no hits". */
@@ -157,6 +192,7 @@ export class SearchService {
     words: string[],
     prefetch?: Prefetch,
     rerank?: Rerank,
+    includeWeak = false,
   ): Promise<SearchResult[]> {
     let ranked = scored.sort((a, b) => b.score - a.score).slice(0, MAX_RESULTS * 2);
     if (ranked.length === 0) {
@@ -165,7 +201,7 @@ export class SearchService {
     }
     const rows = await this.imageIndex.findTexts(ranked.map((r) => r.attachmentId));
     const byId = new Map(rows.map((r) => [r.attachmentId, r]));
-    if (rerank) ranked = await this.rerankRanked(ranked, byId, rerank);
+    if (rerank) ranked = await this.rerankRanked(ranked, byId, rerank, includeWeak);
     const known = new Map(
       ((await prefetch?.([...new Set(rows.map((r) => r.issueKey))])) ?? []).map((h) => [h.key, h]),
     );
@@ -192,6 +228,8 @@ export class SearchService {
         textMatch: item.textMatch,
         issueTextMatch: false,
         verdict: item.verdict,
+        match: item.match,
+        share: item.share,
         snippet: snippetOf(row.text, words),
       });
       if (results.length >= MAX_RESULTS) break;
@@ -200,16 +238,19 @@ export class SearchService {
   }
 
   /**
-   * The cross-encoder reads the query with the text of every image. An image found only by
-   * meaning and scoring under MIN_RERANK is dropped (an image whose text contains the words is
-   * kept), and the order of the rest also takes the rerank rank into account (with more weight
-   * than the other signals, see RRF_K_RERANK). If the model fails, the order from the text and
-   * vector search stays (with the stricter semantic floor): the rerank only refines it.
+   * The cross-encoder reads the query with the text of every image. Every image gets a `match`
+   * label from its logit and a `share` of the best one (see CLEAR_SHARE). An image labelled `low`
+   * (found only by meaning, logit under WEAK_RERANK) is dropped unless `includeWeak` is set (an
+   * agent gets it, labelled, and says that there is no good match). The order of the rest also
+   * takes the rerank rank into account (with more weight than the other signals, see
+   * RRF_K_RERANK). If the model fails, the order from the text and vector search stays (with the
+   * stricter semantic floor): the rerank only refines it.
    */
   private async rerankRanked(
     ranked: Scored[],
     byId: Map<string, { text: string }>,
     rerank: Rerank,
+    includeWeak: boolean,
   ): Promise<Scored[]> {
     const items = ranked.filter((r) => byId.has(r.attachmentId));
     let logits: number[];
@@ -222,9 +263,14 @@ export class SearchService {
         (r) => r.textMatch || (r.similarity ?? 0) >= MIN_SEMANTIC_WITHOUT_RERANK,
       );
     }
-    const kept = items
-      .map((item, i) => ({ item, logit: logits[i] }))
-      .filter(({ item, logit }) => item.textMatch || logit >= MIN_RERANK);
+    const best = Math.max(...logits);
+    const total = logits.reduce((sum, logit) => sum + Math.exp(logit - best), 0);
+    const scored = items.map((item, i) => {
+      item.match = matchOf(logits[i], item.textMatch);
+      item.share = items.length >= 2 ? Math.exp(logits[i] - best) / total : undefined;
+      return { item, logit: logits[i] };
+    });
+    const kept = scored.filter(({ item }) => includeWeak || item.match !== "low");
     [...kept]
       .sort((a, b) => b.logit - a.logit)
       .forEach(({ item }, rank) => {
@@ -241,7 +287,7 @@ export class SearchService {
    * then found in Jira only (no image), then found on an image only. If Jira fails, each
    * issue is asked one by one and only the image results are returned.
    */
-  private async textSearch(query: string): Promise<SearchResponse> {
+  private async textSearch(query: string, includeWeak: boolean): Promise<SearchResponse> {
     const words = queryWords(query);
     if (words.length === 0) return { results: [] };
     const vector = await this.ai.getVector(embeddingInput(query) || query.toLowerCase());
@@ -284,6 +330,7 @@ export class SearchService {
       words,
       prefetch,
       this.rerankerOf(query),
+      includeWeak,
     );
 
     const inJira = new Set(byText.map((h) => h.key));
@@ -304,7 +351,10 @@ export class SearchService {
       }));
     const both = flagged.filter((r) => r.issueTextMatch);
     const imageOnly = flagged.filter((r) => !r.issueTextMatch);
-    return { results: [...both, ...jiraOnly, ...imageOnly].slice(0, MAX_RESULTS) };
+    return {
+      results: [...both, ...jiraOnly, ...imageOnly].slice(0, MAX_RESULTS),
+      confidence: confidenceOf(imageResults),
+    };
   }
 
   /**
@@ -353,8 +403,8 @@ export class SearchService {
   }
 
   /** Words typed by the user (see textSearch); the vector search is timed, a slow one is logged. */
-  searchByText(query: string): Promise<SearchResponse> {
-    return withDbMetrics("The text search", () => this.textSearch(query));
+  searchByText(query: string, includeWeak = false): Promise<SearchResponse> {
+    return withDbMetrics("The text search", () => this.textSearch(query, includeWeak));
   }
 
   /** An image used as the query (see imageSearch); the vector search is timed, a slow one is logged. */

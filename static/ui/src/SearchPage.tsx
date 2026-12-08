@@ -24,12 +24,22 @@ interface SearchResult {
   issueTextMatch: boolean;
   snippet: string;
   verdict?: "same" | "similar" | "different";
+  /** How well the document fits the query (cross-encoder); not set for an image search. */
+  match?: "strong" | "possible" | "low";
 }
 
 interface SearchResponse {
   results: SearchResult[];
+  /** `contested`: the top documents are close to each other. */
+  confidence?: "clear" | "contested";
   recognizedWords?: number;
 }
+
+const MATCH_LABEL = {
+  strong: { text: "strong match", appearance: "success" },
+  possible: { text: "possible match", appearance: "moved" },
+  low: { text: "weak match", appearance: "default" },
+} as const;
 
 const MAX_SIDE = 2000;
 const percent = (v: number) => `${Math.round(v * 100)}%`;
@@ -93,6 +103,11 @@ const ResultCard = ({ result, words }: { result: SearchResult; words: string[] }
       <Inline space="space.100" alignBlock="center" shouldWrap>
         {result.filename && <Muted>{result.filename}</Muted>}
         {result.status && <Lozenge>{result.status}</Lozenge>}
+        {result.match && (
+          <Lozenge appearance={MATCH_LABEL[result.match].appearance}>
+            {MATCH_LABEL[result.match].text}
+          </Lozenge>
+        )}
         {result.textMatch && <Lozenge appearance="success">text match</Lozenge>}
         {result.issueTextMatch && <Lozenge appearance="success">in summary or description</Lozenge>}
         {result.similarity !== null && (
@@ -273,6 +288,13 @@ export const SearchPage = () => {
                 No documents, screenshots or issues match your search.
               </Note>
             )}
+            {mode === "text" &&
+              response.confidence === "contested" &&
+              response.results.length > 1 && (
+                <Note title="Several documents fit about equally">
+                  The top results are close to each other: check them all before choosing one.
+                </Note>
+              )}
             {response.results.map((r) => (
               <ResultCard key={r.attachmentId || r.issueKey} result={r} words={words} />
             ))}

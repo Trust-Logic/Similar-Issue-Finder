@@ -46,7 +46,8 @@ const service = new SearchService(
   { findCandidates: mocks.findCandidates } as never,
   { getWindowCutoff: async () => new Date("2026-08-30T00:00:00Z") } as never,
 );
-const searchByText = (query: string) => service.searchByText(query);
+const searchByText = (query: string, includeWeak?: boolean) =>
+  service.searchByText(query, includeWeak);
 const searchByImage = (image: Buffer) => service.searchByImage(image);
 
 const stored = (id: string, text = "checkout failed with error 500 for the payment") => ({
@@ -167,6 +168,72 @@ describe("searchByText", () => {
       setDbResults([], [stored("fit"), stored("edge"), stored("noise")]);
       const { results } = await searchByText("have we already paid");
       expect(results.map((r) => r.attachmentId).sort()).toEqual(["edge", "fit"]);
+    });
+
+    it("labels the quality of each match: strong, possible, low", async () => {
+      mocks.nearestImages.mockResolvedValue([
+        { attachmentId: "strong", distance: 0.3 },
+        { attachmentId: "possible", distance: 0.3 },
+        { attachmentId: "low", distance: 0.3 },
+      ]);
+      mocks.rerank.mockResolvedValue([8.9, -5, -10.7]);
+      setDbResults([], [stored("strong"), stored("possible"), stored("low")]);
+      const { results } = await searchByText("hosting bill", true);
+      const label = Object.fromEntries(results.map((r) => [r.attachmentId, r.match]));
+      expect(label).toEqual({ strong: "strong", possible: "possible", low: "low" });
+    });
+
+    it("hides a low match by default and returns it, labelled, when asked", async () => {
+      mocks.nearestImages.mockResolvedValue([
+        { attachmentId: "fit", distance: 0.3 },
+        { attachmentId: "low", distance: 0.3 },
+      ]);
+      mocks.rerank.mockResolvedValue([4, -10.7]);
+      setDbResults([], [stored("fit"), stored("low")]);
+      const hidden = await searchByText("hosting bill");
+      expect(hidden.results.map((r) => r.attachmentId)).toEqual(["fit"]);
+      setDbResults([], [stored("fit"), stored("low")]);
+      const all = await searchByText("hosting bill", true);
+      expect(all.results.map((r) => r.attachmentId).sort()).toEqual(["fit", "low"]);
+    });
+
+    it("lifts a document with the words of the query from low to possible", async () => {
+      mocks.rerank.mockResolvedValue([-11]);
+      setDbResults([{ attachmentId: "a" }], [stored("a", "502 Bad Gateway")]);
+      const { results } = await searchByText("bad gateway", true);
+      expect(results[0].match).toBe("possible");
+    });
+
+    it("is confident in the order when one document stands out", async () => {
+      mocks.nearestImages.mockResolvedValue([
+        { attachmentId: "a", distance: 0.3 },
+        { attachmentId: "b", distance: 0.3 },
+      ]);
+      mocks.rerank.mockResolvedValue([8.9, -2.9]);
+      setDbResults([], [stored("a"), stored("b")]);
+      const response = await searchByText("non-disclosure agreement", true);
+      expect(response.confidence).toBe("clear");
+      expect(response.results.find((r) => r.attachmentId === "a")!.share).toBeGreaterThan(0.99);
+    });
+
+    it("says the top is contested when two documents score alike", async () => {
+      mocks.nearestImages.mockResolvedValue([
+        { attachmentId: "a", distance: 0.3 },
+        { attachmentId: "b", distance: 0.3 },
+      ]);
+      mocks.rerank.mockResolvedValue([-10.5, -11.1]);
+      setDbResults([], [stored("a"), stored("b")]);
+      const response = await searchByText("pizza recipe", true);
+      expect(response.confidence).toBe("contested");
+    });
+
+    it("gives no confidence for a single scored document", async () => {
+      mocks.nearestImages.mockResolvedValue([{ attachmentId: "a", distance: 0.3 }]);
+      mocks.rerank.mockResolvedValue([-10.9]);
+      setDbResults([], [stored("a")]);
+      const response = await searchByText("how to bake bread", true);
+      expect(response.confidence).toBeUndefined();
+      expect(response.results[0]).toMatchObject({ match: "low", share: undefined });
     });
 
     it("keeps an image whose text contains the words, whatever the model says", async () => {

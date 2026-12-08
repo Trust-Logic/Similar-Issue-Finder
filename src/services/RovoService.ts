@@ -6,7 +6,7 @@ import { FORGE_INJECTION_TOKENS } from "../constants";
 import { describeError } from "../core/utils";
 import { JiraService } from "../jira";
 import type { SchemaService } from "./SchemaService";
-import type { SearchService } from "./SearchService";
+import type { MatchLevel, SearchService } from "./SearchService";
 import type { SimilarService } from "./SimilarService";
 
 /**
@@ -23,6 +23,14 @@ type Failure = { error: string };
 
 const percent = (similarity: number | null): number | null =>
   similarity === null ? null : Math.round(similarity * 100);
+
+/** What the agent should tell the user, from the quality of the best match and the confidence. */
+const NO_GOOD_MATCH =
+  "No document fits the query well: these are only the closest weak matches. Tell the user that nothing good was found, and offer them as a guess at most.";
+const CONTESTED =
+  "The top documents are close to each other: present several of them, do not pick one as the answer.";
+
+const BEST: MatchLevel[] = ["strong", "possible", "low"];
 
 const linkOf = (baseUrl: string, issueKey: string) => `${baseUrl}/browse/${issueKey}`;
 
@@ -87,13 +95,13 @@ export class RovoService {
         .trim()
         .slice(0, MAX_QUERY_CHARS);
       if (!query) return { error: "Give the words to look for in the documents and screenshots" };
-      const [{ results }, baseUrl] = await Promise.all([
-        this.search.searchByText(query),
+      const [{ results, confidence }, baseUrl] = await Promise.all([
+        this.search.searchByText(query, true),
         this.jira.fetchBaseUrl(),
       ]);
       // the best document per issue, in the order of the search
       const seen = new Set<string>();
-      const issues = [];
+      const issues: Array<Record<string, unknown> & { match: MatchLevel | null }> = [];
       for (const r of results) {
         if (seen.has(r.issueKey)) continue;
         seen.add(r.issueKey);
@@ -106,11 +114,15 @@ export class RovoService {
           textFound: r.textMatch,
           foundInIssueText: r.issueTextMatch,
           similarityPercent: percent(r.similarity),
+          match: r.match ?? null,
           textOnDocument: r.snippet,
         });
         if (issues.length >= MAX_ISSUES) break;
       }
-      return { query, issues };
+      const best = BEST.find((level) => issues.some((i) => i.match === level)) ?? null;
+      const note =
+        best === "low" ? NO_GOOD_MATCH : confidence === "contested" ? CONTESTED : undefined;
+      return { query, bestMatch: best, confidence: confidence ?? null, note, issues };
     });
   }
 }

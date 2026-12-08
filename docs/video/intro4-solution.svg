@@ -21,7 +21,7 @@
 <g filter="url(#sh)"><rect x="620" y="560" width="400" height="190" rx="18" fill="#EAE6FF" stroke="#6554C0" stroke-width="3"/></g>
 <text x="820" y="612" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" font-weight="800" fill="#403294" text-anchor="middle">2. Documents + screenshots</text>
 <text x="820" y="652" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="24" font-weight="600" fill="#172B4D" text-anchor="middle">OCR words + meaning (vectors)</text>
-<text x="820" y="688" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="400" fill="#42526E" text-anchor="middle">Forge SQL vector search</text>
+<text x="820" y="688" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="400" fill="#42526E" text-anchor="middle">Forge SQL vector search + rerank</text>
 <text x="820" y="722" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#BF2600" text-anchor="middle">priority: lower</text>
 <path d="M510,470 L600,415" stroke="#0052CC" stroke-width="5" marker-end="url(#arb)"/><path d="M510,490 L600,640" stroke="#0052CC" stroke-width="5" marker-end="url(#arb)"/>
 <path d="M1020,415 L1100,470" stroke="#0052CC" stroke-width="5" marker-end="url(#arb)"/><path d="M1020,655 L1100,540" stroke="#0052CC" stroke-width="5" marker-end="url(#arb)"/>
