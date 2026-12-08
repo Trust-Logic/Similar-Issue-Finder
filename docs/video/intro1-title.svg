@@ -12,9 +12,9 @@
 <text x="960" y="570" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="108" font-weight="800" fill="#0747A6" text-anchor="middle">Similar Issue Finder</text>
 <text x="960" y="650" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="42" font-weight="400" fill="#42526E" text-anchor="middle">Find Jira issues by what is on their document scans and screenshots</text>
 <rect x="560" y="715" width="800" height="3" fill="#0052CC" opacity="0.25"/>
-<rect x="320.0" y="770" width="220" height="58" rx="29" fill="#FFF0B3"/><text x="430.0" y="808" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#172B4D" text-anchor="middle">Local OCR</text>
-<rect x="570.0" y="770" width="260" height="58" rx="29" fill="#EAE6FF"/><text x="700.0" y="808" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#172B4D" text-anchor="middle">Vector search</text>
-<rect x="860.0" y="770" width="330" height="58" rx="29" fill="#E3FCEF"/><text x="1025.0" y="808" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#172B4D" text-anchor="middle">Rovo agent + MCP</text>
-<rect x="1220.0" y="770" width="380" height="58" rx="29" fill="#DEEBFF"/><text x="1410.0" y="808" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#172B4D" text-anchor="middle">No external AI APIs</text>
-<text x="960" y="960" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" font-weight="600" fill="#6B778C" text-anchor="middle">Scans, photos of pages and screenshots · PNG and JPEG</text>
+<rect x="270.0" y="770" width="220" height="58" rx="29" fill="#FFF0B3"/><text x="380.0" y="808" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#172B4D" text-anchor="middle">Local OCR</text>
+<rect x="520.0" y="770" width="360" height="58" rx="29" fill="#EAE6FF"/><text x="700.0" y="808" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#172B4D" text-anchor="middle">Vector search + rerank</text>
+<rect x="910.0" y="770" width="330" height="58" rx="29" fill="#E3FCEF"/><text x="1075.0" y="808" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#172B4D" text-anchor="middle">Rovo agent + MCP</text>
+<rect x="1270.0" y="770" width="380" height="58" rx="29" fill="#DEEBFF"/><text x="1460.0" y="808" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#172B4D" text-anchor="middle">No external AI APIs</text>
+<text x="960" y="960" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" font-weight="600" fill="#6B778C" text-anchor="middle">Scans, photos of pages and screenshots · PNG, JPEG and PDF</text>
 </svg>
