@@ -19,7 +19,7 @@
     "@atlaskit/progress-bar": "^5.3.7",
     "@atlaskit/radio": "^10.2.7",
     "@atlaskit/section-message": "^10.3.1",
-    "@atlaskit/spinner": "^20.4.4",
+    "@atlaskit/spinner": "^20.4.5",
     "@atlaskit/textfield": "^11.0.1",
     "@atlaskit/tokens": "^20.15.0",
     "@forge/bridge": "^7.5.0",
@@ -36,7 +36,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
-    "knip": "^6.54.0",
+    "knip": "^6.55.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
