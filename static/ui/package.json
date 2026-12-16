@@ -13,7 +13,7 @@
     "@atlaskit/button": "^25.8.6",
     "@atlaskit/css-reset": "^8.4.10",
     "@atlaskit/heading": "^8.0.1",
-    "@atlaskit/icon": "^38.5.0",
+    "@atlaskit/icon": "^38.5.1",
     "@atlaskit/lozenge": "^17.0.14",
     "@atlaskit/primitives": "^23.0.0",
     "@atlaskit/progress-bar": "^5.3.7",
@@ -21,8 +21,8 @@
     "@atlaskit/section-message": "^10.3.1",
     "@atlaskit/spinner": "^20.4.5",
     "@atlaskit/textfield": "^11.0.1",
-    "@atlaskit/tokens": "^20.15.1",
-    "@forge/bridge": "^7.5.0",
+    "@atlaskit/tokens": "^20.15.2",
+    "@forge/bridge": "^7.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -38,7 +38,7 @@
     "jsdom": "^31.3.0",
     "knip": "^6.56.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "browserslist": {
