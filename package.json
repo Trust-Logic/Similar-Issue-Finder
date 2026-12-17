@@ -30,7 +30,7 @@
     "@forge/sql": "^4.0.13",
     "diff": "^9.0.0",
     "drizzle-orm": "^0.45.4",
-    "forge-sql-orm": "^2.2.8",
+    "forge-sql-orm": "^2.2.9",
     "inversify": "^8.3.1",
     "reflect-metadata": "^0.2.2"
   },
@@ -41,7 +41,7 @@
     "knip": "^6.56.2",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   },
