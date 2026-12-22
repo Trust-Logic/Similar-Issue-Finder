@@ -175,8 +175,6 @@ modules:
         memoryMB: 1024
     - key: runSchemaMigration
       handler: index.handlerMigration
-    - key: dropMigrations
-      handler: index.handlerDropMigrations
     - key: runSlowQueryReport
       handler: index.runSlowQuery
 resources:
