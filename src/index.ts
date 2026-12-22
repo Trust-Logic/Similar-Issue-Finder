@@ -10,6 +10,7 @@ import {
   IndexQueueConsumer,
   IssueEventTrigger,
   ScheduleTrigger,
+  SchemaDropTrigger,
   SchemaMigrationTrigger,
   SlowQueryTrigger,
 } from "./controllers";
@@ -56,3 +57,7 @@ export const handlerIndexBatch = async () => IndexBatchConsumer.handler();
 export const runSlowQuery = async () => SlowQueryTrigger.handler();
 
 export const handlerMigration = async () => SchemaMigrationTrigger.handler();
+
+// TEMPORARY web trigger (manifest.yml `drop-schema-migration`): drops the database (never in
+// production). To be removed when there is a production version.
+export const handlerDropMigrations = async () => SchemaDropTrigger.handler();

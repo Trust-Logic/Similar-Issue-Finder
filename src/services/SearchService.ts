@@ -12,7 +12,7 @@ import {
   extractErrorTokens,
   tokenize,
   Verdict,
-} from "../core/utils/textDiff";
+} from "../core/utils";
 import type { ImageChunkRepository, ImageIndexRepository } from "../database";
 import type { IssueHit, JiraService } from "../jira";
 import type { AiService } from "./AiService";
@@ -84,6 +84,8 @@ interface SearchResult {
   issueTextMatch: boolean;
   /** Part of the OCR text around the first matching word. */
   snippet: string;
+  /** The words of the query that occur in the OCR text: the words of the asker, never text of the document. */
+  matchedWords: string[];
   verdict?: Verdict;
   /** Quality of the match by the cross-encoder; not set when it did not run (image, Jira only). */
   match?: MatchLevel;
@@ -117,6 +119,11 @@ type Prefetch = (keys: string[]) => Promise<IssueHit[]>;
 
 const queryWords = (query: string): string[] =>
   [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, 8);
+
+const matchedWordsOf = (text: string, words: string[]): string[] => {
+  const lower = text.toLowerCase();
+  return words.filter((w) => lower.includes(w));
+};
 
 function snippetOf(text: string, words: string[]): string {
   const lower = text.toLowerCase();
@@ -231,6 +238,7 @@ export class SearchService {
         match: item.match,
         share: item.share,
         snippet: snippetOf(row.text, words),
+        matchedWords: matchedWordsOf(row.text, words),
       });
       if (results.length >= MAX_RESULTS) break;
     }
@@ -348,6 +356,7 @@ export class SearchService {
         textMatch: false,
         issueTextMatch: true,
         snippet: "",
+        matchedWords: [],
       }));
     const both = flagged.filter((r) => r.issueTextMatch);
     const imageOnly = flagged.filter((r) => !r.issueTextMatch);

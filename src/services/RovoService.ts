@@ -12,7 +12,9 @@ import type { SimilarService } from "./SimilarService";
 /**
  * Rovo actions of the Similar Issue Finder agent. They return text and links only (a Rovo answer
  * is text), and every issue in an answer was loaded as the user who asked, so issues the user
- * cannot see never appear. Failures come back as `{ error }` for the agent to explain.
+ * cannot see never appear. The text read from a document is never returned, only which words of
+ * the query were found in it: a document is written by whoever attached it, so its text could
+ * carry instructions for the agent. Failures come back as `{ error }` for the agent to explain.
  */
 
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
@@ -115,7 +117,7 @@ export class RovoService {
           foundInIssueText: r.issueTextMatch,
           similarityPercent: percent(r.similarity),
           match: r.match ?? null,
-          textOnDocument: r.snippet,
+          matchedWords: r.matchedWords,
         });
         if (issues.length >= MAX_ISSUES) break;
       }

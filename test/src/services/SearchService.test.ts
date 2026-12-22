@@ -26,9 +26,9 @@ vi.mock("../../../src/database/VectorQueries", () => ({
   nearestImageRows: mocks.nearestImages,
 }));
 
-import { ImageChunkRepository } from "../../../src/database/ImageChunkRepository";
-import { ImageIndexRepository } from "../../../src/database/ImageIndexRepository";
-import { SearchService } from "../../../src/services/SearchService";
+import { ImageChunkRepository } from "../../../src/database";
+import { ImageIndexRepository } from "../../../src/database";
+import { SearchService } from "../../../src/services";
 
 const service = new SearchService(
   {
@@ -105,6 +105,7 @@ describe("searchByText", () => {
       similarity: null,
     });
     expect(results[0].snippet).toContain("checkout");
+    expect(results[0].matchedWords).toEqual(["checkout", "error"]);
   });
 
   it("finds an image by meaning only, above the semantic floor", async () => {
@@ -397,6 +398,7 @@ describe("searchByText", () => {
         textMatch: false,
         similarity: null,
         snippet: "",
+        matchedWords: [],
       });
     });
 

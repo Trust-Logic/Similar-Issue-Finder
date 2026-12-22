@@ -16,4 +16,9 @@ export class SchemaVersionStorage {
   async setVersion(version: number): Promise<void> {
     await kvs.set(VERSION_KEY, version);
   }
+
+  /** TEMPORARY, with the drop web trigger: forgets the version, so the next call applies the schema again. */
+  async clearVersion(): Promise<void> {
+    await kvs.delete(VERSION_KEY);
+  }
 }
