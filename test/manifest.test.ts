@@ -160,23 +160,8 @@ describe("the triggers that apply the schema migrations", () => {
     for (const trigger of scheduled) expect(functions).toContain(trigger.function);
   });
 
-  it("has web triggers with a static response that apply and (TEMPORARY) drop the schema", () => {
-    const web = (manifest.modules.webtrigger ?? []) as {
-      key: string;
-      function: string;
-      response: { type: string };
-    }[];
-    expect(web.map((w) => w.key).sort()).toEqual([
-      "apply-schema-migration",
-      "drop-schema-migration",
-    ]);
-    for (const w of web) {
-      expect(functions).toContain(w.function);
-      expect(w.response.type).toBe("static");
-    }
-    expect(web.find((w) => w.key === "apply-schema-migration")?.function).toBe(
-      "runSchemaMigration",
-    );
+  it("has no web triggers: nothing can change the schema from outside", () => {
+    expect(manifest.modules.webtrigger ?? []).toEqual([]);
   });
 
   it("keeps the hourly scan of the images", () => {

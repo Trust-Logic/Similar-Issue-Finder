@@ -3,16 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   kvsGet: vi.fn(),
   kvsSet: vi.fn(),
-  kvsDelete: vi.fn(),
   applySchemaMigrations: vi.fn(),
-  dropSchemaMigrations: vi.fn(),
 }));
 vi.mock("@forge/kvs", () => ({
-  kvs: { get: mocks.kvsGet, set: mocks.kvsSet, delete: mocks.kvsDelete },
+  kvs: { get: mocks.kvsGet, set: mocks.kvsSet },
 }));
 vi.mock("forge-sql-orm", () => ({
   applySchemaMigrations: mocks.applySchemaMigrations,
-  dropSchemaMigrations: mocks.dropSchemaMigrations,
 }));
 
 import migration, { MIGRATION_VERSION } from "../../../src/database/migration";
@@ -28,7 +25,6 @@ const fresh = async () => {
   const service = new SchemaService(new SchemaVersionStorage());
   return {
     ensureSchema: () => service.ensure(),
-    dropSchema: () => service.drop(),
     schemaReady: () => service.isReady(),
     INSTALLING,
   };
@@ -150,30 +146,5 @@ describe("SchemaService.isReady", () => {
     mocks.applySchemaMigrations.mockResolvedValue(failed);
     const { schemaReady } = await fresh();
     expect(await schemaReady()).toBe(false);
-  });
-});
-
-describe("SchemaService.drop (TEMPORARY, with the drop web trigger)", () => {
-  beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => undefined));
-
-  it("drops the schema and forgets its version, so the next call applies it again", async () => {
-    mocks.dropSchemaMigrations.mockResolvedValue({ statusCode: 200, body: "dropped" });
-    mocks.applySchemaMigrations.mockResolvedValue(ok);
-    mocks.kvsGet.mockResolvedValue(MIGRATION_VERSION);
-    const { ensureSchema, dropSchema } = await fresh();
-    await ensureSchema(); // known as the latest: nothing to apply
-    expect(mocks.applySchemaMigrations).not.toHaveBeenCalled();
-    await dropSchema();
-    expect(mocks.kvsDelete).toHaveBeenCalledWith("schema_version");
-    mocks.kvsGet.mockResolvedValue(undefined);
-    await ensureSchema();
-    expect(mocks.applySchemaMigrations).toHaveBeenCalledOnce();
-  });
-
-  it("keeps the version when forge-sql-orm refuses to drop (production)", async () => {
-    mocks.dropSchemaMigrations.mockResolvedValue({ statusCode: 500, body: "not in production" });
-    const { dropSchema } = await fresh();
-    await dropSchema();
-    expect(mocks.kvsDelete).not.toHaveBeenCalled();
   });
 });

@@ -33,11 +33,6 @@ describe("SchemaVersionStorage", () => {
   it("reads NaN when nothing is stored", async () => {
     expect(await new SchemaVersionStorage().getVersion()).toBeNaN();
   });
-
-  it("forgets the version (TEMPORARY, with the drop web trigger)", async () => {
-    await new SchemaVersionStorage().clearVersion();
-    expect(kvs.delete).toHaveBeenCalledWith("schema_version");
-  });
 });
 
 describe("ProgressStorage", () => {

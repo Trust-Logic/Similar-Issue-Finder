@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Vasyl Zakharchenko
 // SPDX-License-Identifier: APACHE 2.0
 
-import { applySchemaMigrations, dropSchemaMigrations } from "forge-sql-orm";
+import { applySchemaMigrations } from "forge-sql-orm";
 import { inject, injectable } from "inversify";
 import { FORGE_INJECTION_TOKENS } from "../constants";
 import migration, { MIGRATION_VERSION } from "../database/migration";
@@ -45,19 +45,6 @@ export class SchemaService {
       applying = null;
     });
     return applying;
-  }
-
-  /**
-   * TEMPORARY, for the drop web trigger (to be removed with it): drops every table and the
-   * migration history, and forgets the schema version, so the next call applies the schema again.
-   * forge-sql-orm refuses to drop in PRODUCTION (it answers with an error status).
-   */
-  async drop(): Promise<void> {
-    const response = await dropSchemaMigrations();
-    console.warn(`The schema drop answered ${response.statusCode}: ${response.body}`);
-    if (response.statusCode !== 200) return;
-    known = false;
-    await this.storage.clearVersion();
   }
 
   /** The schema is ready (it was made ready just now, if need be). False while the install is not done. */

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fakes = vi.hoisted(() => ({
   sync: { enqueueIssue: vi.fn(), startDiscovery: vi.fn(), discover: vi.fn(), indexBatch: vi.fn() },
-  schema: { ensure: vi.fn(), drop: vi.fn() },
+  schema: { ensure: vi.fn() },
   indexer: { indexIssue: vi.fn() },
   progress: { publishProgress: vi.fn() },
 }));
@@ -27,7 +27,6 @@ import {
   IndexQueueConsumer,
   IssueEventTrigger,
   ScheduleTrigger,
-  SchemaDropTrigger,
   SchemaMigrationTrigger,
 } from "../../../../src/controllers";
 
@@ -137,18 +136,6 @@ describe("IndexBatchConsumer", () => {
     fakes.schema.ensure.mockRejectedValue(new Error("no tables"));
     await expect(IndexBatchConsumer.handler()).rejects.toThrow("no tables");
     expect(fakes.sync.indexBatch).not.toHaveBeenCalled();
-  });
-});
-
-describe("SchemaDropTrigger (TEMPORARY)", () => {
-  it("drops the schema through the schema service", async () => {
-    await SchemaDropTrigger.handler();
-    expect(fakes.schema.drop).toHaveBeenCalledOnce();
-  });
-
-  it("fails when the drop fails, so Forge shows it", async () => {
-    fakes.schema.drop.mockRejectedValue(new Error("drop failed"));
-    await expect(SchemaDropTrigger.handler()).rejects.toThrow("drop failed");
   });
 });
 
