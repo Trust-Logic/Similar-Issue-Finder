@@ -28,7 +28,7 @@
     "@forge/realtime": "^1.0.3",
     "@forge/resolver": "2.0.2",
     "@forge/sql": "^4.0.13",
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "drizzle-orm": "^0.45.4",
     "forge-sql-orm": "^2.2.9",
     "inversify": "^8.3.1",
