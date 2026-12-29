@@ -11,7 +11,7 @@
     "build:x86_64": "vite build --mode production:x86_64 && ORT_ARCH=x64 node build-worker.mjs"
   },
   "dependencies": {
-    "@huggingface/transformers": "^4.3.2",
+    "@huggingface/transformers": "^4.4.0",
     "@hyzyla/pdfium": "^3.0.1",
     "tesseract.js": "^7.0.0"
   },
