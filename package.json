@@ -30,7 +30,7 @@
     "@forge/sql": "^4.0.13",
     "diff": "^10.0.1",
     "drizzle-orm": "^0.45.4",
-    "forge-sql-orm": "^2.2.9",
+    "forge-sql-orm": "^2.3.0",
     "inversify": "^8.3.1",
     "reflect-metadata": "^0.2.2"
   },
